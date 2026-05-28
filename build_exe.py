@@ -41,6 +41,12 @@ def main():
         "run.py",
     ]
 
+    # 添加 README.md
+    readme_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "README.md")
+    if os.path.exists(readme_path):
+        cmd.append(f"--add-data={readme_path};.")
+        print(f"[INFO] README.md 路径: {readme_path}")
+
     # 添加 OpenCV Haar cascade 数据
     haar_path = find_opencv_data()
     if haar_path:
