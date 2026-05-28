@@ -4,7 +4,11 @@
 """
 
 import logging
+import os
+import sys
 import threading
+import tkinter as tk
+from tkinter import scrolledtext
 from typing import Callable, Optional
 
 import pystray
@@ -99,6 +103,7 @@ class TrayIcon:
                 visible=lambda item: self._is_paused,
             ),
             pystray.MenuItem("设置", self._handle_settings),
+            pystray.MenuItem("关于我", self._handle_about),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("退出", self._handle_quit),
         )
@@ -161,6 +166,94 @@ class TrayIcon:
         """处理打开设置菜单项。"""
         if self._on_settings:
             threading.Thread(target=self._on_settings, daemon=True).start()
+
+    def _handle_about(self, icon, item) -> None:
+        """处理关于我菜单项。"""
+        threading.Thread(target=self._show_about_window, daemon=True).start()
+
+    def _show_about_window(self) -> None:
+        """显示关于窗口，展示 README.md 内容。"""
+        try:
+            readme_content = self._load_readme()
+
+            window = tk.Tk()
+            window.title("关于 - 健康提醒工具")
+            window.attributes("-topmost", True)
+            window.resizable(True, True)
+
+            # 窗口尺寸和居中
+            width = 600
+            height = 500
+            screen_width = window.winfo_screenwidth()
+            screen_height = window.winfo_screenheight()
+            x = (screen_width - width) // 2
+            y = (screen_height - height) // 2
+            window.geometry(f"{width}x{height}+{x}+{y}")
+
+            # 标题
+            title_label = tk.Label(
+                window,
+                text="🧘 健康提醒工具",
+                font=("", 16, "bold"),
+                pady=10,
+            )
+            title_label.pack()
+
+            # 滚动文本区域
+            text_area = scrolledtext.ScrolledText(
+                window,
+                wrap=tk.WORD,
+                font=("Consolas", 10),
+                padx=10,
+                pady=10,
+            )
+            text_area.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+            text_area.insert(tk.END, readme_content)
+            text_area.config(state=tk.DISABLED)
+
+            # 关闭按钮
+            close_btn = tk.Button(
+                window,
+                text="关闭",
+                font=("", 10),
+                command=window.destroy,
+                width=10,
+            )
+            close_btn.pack(pady=(0, 10))
+
+            window.mainloop()
+
+        except Exception as e:
+            logger.error("显示关于窗口失败: %s", e)
+
+    def _load_readme(self) -> str:
+        """加载 README.md 文件内容。
+
+        Returns:
+            README 文件内容字符串。
+        """
+        # 尝试多个可能的路径
+        possible_paths = [
+            # 开发环境：相对于包目录
+            os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                "README.md",
+            ),
+            # PyInstaller 打包环境
+            os.path.join(
+                getattr(sys, "_MEIPASS", ""),
+                "README.md",
+            ),
+            # 当前工作目录
+            os.path.join(os.getcwd(), "README.md"),
+        ]
+
+        for path in possible_paths:
+            if path and os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    return f.read()
+
+        return "README.md 文件未找到。\n\n健康提醒工具 v0.1.0\n一个轻量级的桌面健康提醒工具。"
 
     def _handle_quit(self, icon, item) -> None:
         """处理退出菜单项。"""

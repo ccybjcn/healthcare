@@ -75,6 +75,8 @@ health-reminder
 - Windows 10+ / macOS 10.14+
 
 ## 开发
+# source code:
+https://github.ibm.com/caichuny/HealthCare.git
 
 ```bash
 # 安装开发依赖

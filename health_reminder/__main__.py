@@ -25,7 +25,10 @@ def main() -> None:
     logger = logging.getLogger(__name__)
 
     try:
-        from .app import HealthReminderApp
+        try:
+            from .app import HealthReminderApp
+        except ImportError:
+            from health_reminder.app import HealthReminderApp
 
         logger.info("=" * 50)
         logger.info("健康提醒工具 v0.1.0")

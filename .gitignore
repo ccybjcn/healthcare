@@ -23,5 +23,10 @@ ENV/
 .DS_Store
 Thumbs.db
 
+# PyInstaller
+build/
+dist/
+*.spec
+
 # Config (may contain local paths)
 health_reminder_config.json
