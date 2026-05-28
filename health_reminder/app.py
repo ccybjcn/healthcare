@@ -124,11 +124,16 @@ class HealthReminderApp:
     def _handle_rest_acknowledged(self) -> None:
         """处理用户确认休息（从弹窗点击"知道了，马上休息"）。
 
-        仅重置计时，不发送额外通知。
+        重置计时并将托盘图标恢复为绿色。
         """
         if self._session_tracker:
             self._session_tracker.reset()
-        logger.info("用户确认休息，计时已重置")
+        if self._tray_icon:
+            self._tray_icon.update_status(
+                work_minutes=0,
+                threshold_minutes=self._config.work_duration_minutes,
+            )
+        logger.info("用户确认休息，计时已重置，图标已恢复")
 
     def _handle_reset(self) -> None:
         """处理重置计时（从托盘菜单触发）。"""
