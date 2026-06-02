@@ -97,6 +97,7 @@ class HealthReminderApp:
             face_detector=self._face_detector,
             input_monitor=self._input_monitor,
             on_break_needed=self._handle_break_needed,
+            on_status_updated=self._handle_status_updated,
         )
 
     def _start_detectors(self) -> None:
@@ -278,8 +279,20 @@ class HealthReminderApp:
         self._stop_detectors()
         logger.info("应用已退出")
 
+    def _handle_status_updated(self, work_minutes: float) -> None:
+        """处理工作时间更新回调（每次session_tracker计算后立即调用）。
+
+        Args:
+            work_minutes: 当前工作分钟数。
+        """
+        if not self._is_paused and self._tray_icon:
+            self._tray_icon.update_status(
+                work_minutes=work_minutes,
+                threshold_minutes=self._config.work_duration_minutes,
+            )
+
     def _status_update_loop(self) -> None:
-        """定期更新托盘图标状态。"""
+        """定期更新托盘图标状态（作为备份保障）。"""
         while self._status_updater_running:
             if not self._is_paused and self._tray_icon and self._session_tracker:
                 work_minutes = self._session_tracker.work_duration_minutes
@@ -288,8 +301,8 @@ class HealthReminderApp:
                     threshold_minutes=self._config.work_duration_minutes,
                 )
 
-            # 每30秒更新一次状态
+            # 每60秒备份更新一次
             elapsed = 0.0
-            while elapsed < 30.0 and self._status_updater_running:
+            while elapsed < 60.0 and self._status_updater_running:
                 time.sleep(1.0)
                 elapsed += 1.0

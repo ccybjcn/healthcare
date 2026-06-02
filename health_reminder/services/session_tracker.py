@@ -49,6 +49,7 @@ class SessionTracker:
         face_detector: Optional[FaceDetector] = None,
         input_monitor: Optional[InputMonitor] = None,
         on_break_needed: Optional[Callable[[], None]] = None,
+        on_status_updated: Optional[Callable[[float], None]] = None,
     ):
         """初始化会话追踪器。
 
@@ -57,11 +58,13 @@ class SessionTracker:
             face_detector: 人脸检测器实例。
             input_monitor: 输入监控器实例。
             on_break_needed: 需要休息时的回调函数。
+            on_status_updated: 工作时间更新时的回调函数，参数为当前工作分钟数。
         """
         self._config = config
         self._face_detector = face_detector
         self._input_monitor = input_monitor
         self._on_break_needed = on_break_needed
+        self._on_status_updated = on_status_updated
 
         self._session = SessionInfo()
         self._is_running = False
@@ -237,3 +240,8 @@ class SessionTracker:
                         logger.info("用户离开超时，工作计时已重置")
 
             self._session.last_check_time = now
+            work_minutes_now = self._session.total_work_seconds / 60.0
+
+        # 在锁外调用状态更新回调
+        if self._on_status_updated:
+            self._on_status_updated(work_minutes_now)
