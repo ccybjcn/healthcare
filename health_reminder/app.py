@@ -37,6 +37,7 @@ class HealthReminderApp:
         )
         self._tray_icon: Optional[TrayIcon] = None
         self._status_updater_running = False
+        self._status_update_event = threading.Event()
         self._is_paused = False
 
     def run(self) -> None:
@@ -53,6 +54,7 @@ class HealthReminderApp:
 
         # 启动状态更新线程
         self._status_updater_running = True
+        self._status_update_event.clear()
         status_thread = threading.Thread(
             target=self._status_update_loop,
             name="StatusUpdater",
@@ -272,6 +274,7 @@ class HealthReminderApp:
         """处理退出应用。"""
         logger.info("正在退出应用...")
         self._status_updater_running = False
+        self._status_update_event.set()
 
         if self._session_tracker:
             self._session_tracker.stop()
@@ -301,8 +304,4 @@ class HealthReminderApp:
                     threshold_minutes=self._config.work_duration_minutes,
                 )
 
-            # 每60秒备份更新一次
-            elapsed = 0.0
-            while elapsed < 60.0 and self._status_updater_running:
-                time.sleep(1.0)
-                elapsed += 1.0
+            self._status_update_event.wait(timeout=60.0)

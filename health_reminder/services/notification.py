@@ -84,7 +84,9 @@ class NotificationService:
             message: 弹窗内容。
         """
         try:
-            popup = tk.Tk()
+            root = tk.Tk()
+            root.withdraw()
+            popup = tk.Toplevel(root)
             popup.title(title)
             popup.attributes("-topmost", True)
             popup.resizable(False, False)
@@ -162,6 +164,7 @@ class NotificationService:
             popup.after(30000, popup.destroy)
 
             popup.mainloop()
+            root.destroy()
 
         except Exception as e:
             logger.error("显示弹窗失败: %s", e)

@@ -71,6 +71,7 @@ class SessionTracker:
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
         self._reminder_sent = False
+        self._stop_event = threading.Event()
 
     @property
     def session_info(self) -> SessionInfo:
@@ -95,6 +96,7 @@ class SessionTracker:
             return
 
         self._is_running = True
+        self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._tracking_loop,
             name="SessionTracker",
@@ -106,6 +108,7 @@ class SessionTracker:
     def stop(self) -> None:
         """停止会话追踪。"""
         self._is_running = False
+        self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=5)
         logger.info("会话追踪已停止")
@@ -175,14 +178,9 @@ class SessionTracker:
         """会话追踪循环（后台线程）。"""
         check_interval = 10.0  # 每10秒检查一次
 
-        while self._is_running:
+        while self._is_running and not self._stop_event.is_set():
             self._update_session()
-
-            # 短间隔循环以便快速响应停止
-            elapsed = 0.0
-            while elapsed < check_interval and self._is_running:
-                time.sleep(1.0)
-                elapsed += 1.0
+            self._stop_event.wait(timeout=check_interval)
 
     def _update_session(self) -> None:
         """更新会话状态。"""

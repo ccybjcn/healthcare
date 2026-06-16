@@ -32,11 +32,14 @@ class SettingsWindow:
         """
         self._config = config
         self._on_config_changed = on_config_changed
-        self._window: Optional[tk.Tk] = None
+        self._root: Optional[tk.Tk] = None
+        self._window: Optional[tk.Toplevel] = None
 
     def show(self) -> None:
         """显示设置窗口。"""
-        self._window = tk.Tk()
+        self._root = tk.Tk()
+        self._root.withdraw()
+        self._window = tk.Toplevel(self._root)
         self._window.title("健康提醒 - 设置")
         self._window.geometry("420x420")
         self._window.resizable(False, False)
@@ -198,3 +201,6 @@ class SettingsWindow:
         if self._window:
             self._window.destroy()
             self._window = None
+        if self._root:
+            self._root.destroy()
+            self._root = None

@@ -34,6 +34,7 @@ class FaceDetector:
         self._face_detected = False
         self._last_detection_time: Optional[float] = None
         self._lock = threading.Lock()
+        self._stop_event = threading.Event()
 
         # 加载 Haar Cascade 分类器
         cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -61,6 +62,7 @@ class FaceDetector:
             return
 
         self._is_running = True
+        self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._detection_loop,
             name="FaceDetector",
@@ -72,6 +74,7 @@ class FaceDetector:
     def stop(self) -> None:
         """停止人脸检测。"""
         self._is_running = False
+        self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=5)
         logger.info("人脸检测已停止")
@@ -135,10 +138,6 @@ class FaceDetector:
 
     def _detection_loop(self) -> None:
         """人脸检测循环（后台线程）。"""
-        while self._is_running:
+        while self._is_running and not self._stop_event.is_set():
             self.detect_once()
-            # 使用短间隔循环以便快速响应停止信号
-            elapsed = 0.0
-            while elapsed < self._detection_interval and self._is_running:
-                time.sleep(1.0)
-                elapsed += 1.0
+            self._stop_event.wait(timeout=self._detection_interval)

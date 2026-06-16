@@ -5,10 +5,10 @@
 
 import logging
 import os
+import re
 import sys
 import threading
 import tkinter as tk
-from tkinter import scrolledtext
 from typing import Callable, Optional
 
 import pystray
@@ -175,8 +175,19 @@ class TrayIcon:
         """显示关于窗口，展示 README.md 内容。"""
         try:
             readme_content = self._load_readme()
+            readme_content = re.sub(r"\*\*(.*?)\*\*", r"\1", readme_content)
+            readme_content = re.sub(
+                r"- [^\*]*\*\*(.*?)\*\*", r"- \1", readme_content
+            )
+            readme_content = readme_content.replace("- 🎥 ", "- ")
+            readme_content = readme_content.replace("- ⌨️ ", "- ")
+            readme_content = readme_content.replace("- ⏰ ", "- ")
+            readme_content = readme_content.replace("- 🔒 ", "- ")
+            readme_content = readme_content.replace("- 💻 ", "- ")
 
-            window = tk.Tk()
+            root = tk.Tk()
+            root.withdraw()
+            window = tk.Toplevel(root)
             window.title("关于 - 健康提醒工具")
             window.attributes("-topmost", True)
             window.resizable(True, True)
@@ -199,15 +210,28 @@ class TrayIcon:
             )
             title_label.pack()
 
-            # 滚动文本区域
-            text_area = scrolledtext.ScrolledText(
-                window,
-                wrap=tk.WORD,
-                font=("Consolas", 10),
+            # 滚动文本区域，禁用自动换行以保持列表对齐
+            text_frame = tk.Frame(window)
+            text_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+
+            y_scroll = tk.Scrollbar(text_frame, orient=tk.VERTICAL)
+            y_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+            x_scroll = tk.Scrollbar(text_frame, orient=tk.HORIZONTAL)
+            x_scroll.pack(side=tk.BOTTOM, fill=tk.X)
+
+            text_area = tk.Text(
+                text_frame,
+                wrap=tk.NONE,
+                font=("Segoe UI", 10),
                 padx=10,
                 pady=10,
+                yscrollcommand=y_scroll.set,
+                xscrollcommand=x_scroll.set,
             )
-            text_area.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+            text_area.pack(fill=tk.BOTH, expand=True)
+            y_scroll.config(command=text_area.yview)
+            x_scroll.config(command=text_area.xview)
+
             text_area.insert(tk.END, readme_content)
             text_area.config(state=tk.DISABLED)
 
@@ -222,6 +246,7 @@ class TrayIcon:
             close_btn.pack(pady=(0, 10))
 
             window.mainloop()
+            root.destroy()
 
         except Exception as e:
             logger.error("显示关于窗口失败: %s", e)
